@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{if(localStorage.getItem('ap-theme')==='dark')document.documentElement.setAttribute('data-ap-theme','dark')}catch(e){}})()</script>
+<title>First-Firm Runbook</title>
+<style>
+/* Layout: one column. The signed metric and the day control first, then the five gates as a strip,
+   then the twelve weeks as one grid, then the calendar reconciliation beside the cadence.
+   Same tokens as the Proof Scorecard so the two pages read as one family. */
+:root {
+  --bg: #f2f5f4;
+  --surface: #ffffff;
+  --surface-2: #eaefed;
+  --ink: #13202a;
+  --ink-2: #4b5863;
+  --ink-3: #6e7b85;
+  --line: #d6ddda;
+  --line-strong: #b9c4c0;
+  --accent: #1b5c66;
+  --accent-ink: #ffffff;
+  --accent-soft: #dfeced;
+  --good: #0ca30c;
+  --good-ink: #146b1c;
+  --good-soft: #e3f3e2;
+  --warn: #fab219;
+  --warn-ink: #7f5300;
+  --warn-soft: #fcf1d6;
+  --crit: #d03b3b;
+  --crit-ink: #a92424;
+  --crit-soft: #fae3e1;
+  --track: #e3e8e6;
+  --shadow: 0 1px 2px rgba(19, 32, 42, 0.06), 0 4px 16px rgba(19, 32, 42, 0.05);
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+:root[data-ap-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1316;
+  --surface: #141c20;
+  --surface-2: #1a252a;
+  --ink: #e3eae8;
+  --ink-2: #a8b4ba;
+  --ink-3: #85939a;
+  --line: #26323a;
+  --line-strong: #37454d;
+  --accent: #66b3bd;
+  --accent-ink: #0d1316;
+  --accent-soft: #16333a;
+  --good-ink: #5fcf5f;
+  --good-soft: #15291a;
+  --warn-ink: #f2b53a;
+  --warn-soft: #2d2412;
+  --crit-ink: #f27a7a;
+  --crit-soft: #331a1b;
+  --track: #25323a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-inline: clamp(16px, 3vw, 36px);
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 1120px; margin-inline: auto; display: grid; gap: 22px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+p { margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.small { font-size: 13px; color: var(--ink-2); }
+.tiny { font-size: 12.5px; color: var(--ink-3); }
+
+.top h1 { font-size: clamp(32px, 4.4vw, 46px); font-weight: 700; line-height: 1.02; margin-top: 6px; }
+.top .lede { color: var(--ink-2); max-width: 66ch; margin-top: 10px; font-size: 16px; }
+
+.summary { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.tile.metric { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.tile.metric .eyebrow { color: var(--accent-ink); opacity: 0.8; }
+.tile.metric .big { font-family: var(--display); font-weight: 600; font-size: clamp(20px, 2.2vw, 25px); line-height: 1.15; }
+.tile.metric .small { color: var(--accent-ink); opacity: 0.85; }
+.tile .num { font-family: var(--mono); font-size: 32px; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
+.tile .num small { font-size: 15px; color: var(--ink-3); font-weight: 400; }
+.bar { position: relative; height: 12px; border-radius: 6px; background: var(--track); margin-top: 4px; }
+.fill { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+.fill.good { background: var(--good); }
+.fill.warn { background: var(--warn); }
+.fill.crit { background: var(--crit); }
+.fill.plan { background: var(--line-strong); }
+.tick { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.tile.day { background: var(--surface-2); border-color: transparent; }
+.tile.day label { font-family: var(--display); font-weight: 600; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tile.day input[type="range"] { width: 100%; accent-color: var(--accent); margin: 2px 0; }
+.tile.day .date { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 11px 4px 7px; font-size: 13px; font-weight: 600; white-space: nowrap; max-width: 100%; }
+.pill.good { background: var(--good-soft); color: var(--good-ink); }
+.pill.warn { background: var(--warn-soft); color: var(--warn-ink); }
+.pill.crit { background: var(--crit-soft); color: var(--crit-ink); }
+.pill.plan { background: var(--surface-2); color: var(--ink-2); }
+.pill.neutral { background: var(--surface-2); color: var(--ink-2); }
+.ico { width: 18px; height: 18px; flex: none; }
+
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.section-head h2 { font-size: 21px; font-weight: 600; }
+
+.gates { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.gate { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; box-shadow: var(--shadow); min-width: 0; border-top: 4px solid var(--line-strong); }
+.gate.good { border-top-color: var(--good); }
+.gate.warn { border-top-color: var(--warn); }
+.gate.crit { border-top-color: var(--crit); }
+.gate .name { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1.2; }
+.gate .when { font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); }
+.gate .kv { display: grid; gap: 2px; font-size: 13px; }
+.gate .kv b { font-weight: 600; color: var(--ink); }
+.gate .kv span { color: var(--ink-2); }
+.gate .status { margin-top: 2px; }
+.gate .status .pill { white-space: normal; text-align: left; line-height: 1.3; }
+
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); min-width: 0; }
+.whead, .wrow {
+  display: grid;
+  grid-template-columns: 62px 96px minmax(0, 1.9fr) minmax(0, 0.55fr) minmax(0, 1.05fr);
+  gap: 16px; padding: 11px 18px; align-items: start;
+}
+.whead {
+  font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3);
+  border-bottom: 1px solid var(--line); background: var(--surface-2); border-radius: 10px 10px 0 0; padding-block: 10px;
+}
+.wrow { border-bottom: 1px solid var(--line); border-left: 4px solid transparent; padding-left: 14px; }
+.wrow:last-child { border-bottom: 0; }
+.wrow.now { border-left-color: var(--accent); background: var(--accent-soft); }
+.wrow .w { font-family: var(--display); font-weight: 600; font-size: 16px; }
+.wrow .d { font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); padding-top: 3px; }
+.wrow .work { font-size: 14px; }
+.wrow .g { font-family: var(--mono); font-size: 13px; color: var(--ink-2); padding-top: 2px; }
+.wrow .check { font-size: 13px; color: var(--ink-2); }
+.lbl { display: none; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.rhead, .rrow { display: grid; grid-template-columns: minmax(0, 1.2fr) 72px minmax(158px, 0.9fr) minmax(0, 1.6fr); gap: 14px; padding: 11px 18px; align-items: start; }
+.rrow .ready { min-width: 0; }
+.rrow .ready .pill { white-space: normal; text-align: left; line-height: 1.3; }
+.rhead { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--line); background: var(--surface-2); border-radius: 10px 10px 0 0; padding-block: 10px; }
+.rrow { border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.rrow:last-child { border-bottom: 0; }
+.rrow .cap { font-weight: 600; font-size: 14px; }
+.rrow .need { font-family: var(--mono); font-size: 13px; color: var(--ink-2); padding-top: 2px; }
+.rrow .note { color: var(--ink-2); }
+.rrow.conflict { background: var(--warn-soft); }
+.rrow.conflict .note b { color: var(--warn-ink); }
+.board .pad { padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.board h2 { font-size: 19px; font-weight: 600; }
+.cadence { display: grid; gap: 12px; }
+.cad { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 14px; align-items: start; }
+.cad .dayname { font-family: var(--display); font-weight: 600; font-size: 16px; }
+.cad .len { font-family: var(--mono); font-size: 12px; color: var(--ink-3); grid-column: 1; }
+.cad .what { grid-column: 2; grid-row: 1 / span 2; font-size: 14px; color: var(--ink-2); }
+.cad .what b { color: var(--ink); font-weight: 600; }
+.owners { font-size: 13px; color: var(--ink-2); display: grid; gap: 3px; padding: 2px 4px 0; }
+.owners b { color: var(--ink); font-weight: 600; }
+
+.brow { display: grid; grid-template-columns: 150px 170px minmax(0, 1fr); gap: 14px; padding: 11px 18px; border-bottom: 1px solid var(--line); font-size: 13.5px; align-items: start; }
+.brow:last-child { border-bottom: 0; }
+.brow .bk { font-family: var(--display); font-weight: 600; font-size: 15px; }
+.brow .bw { font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); padding-top: 2px; }
+.brow .bt { color: var(--ink-2); }
+.foot { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; font-size: 13px; color: var(--ink-3); }
+.foot p { max-width: 70ch; }
+
+@media (max-width: 900px) {
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary .metric { grid-column: 1 / -1; }
+  .gates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .whead { display: none; }
+  .wrow { grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; padding: 14px 16px 14px 12px; }
+  .wrow .w { grid-column: 1; }
+  .wrow .d { grid-column: 2; padding-top: 4px; }
+  .wrow .work, .wrow .g, .wrow .check { grid-column: 1 / -1; }
+  .lbl { display: inline; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin-right: 6px; }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .brow { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 14px 16px; }
+  .rhead { display: none; }
+  .rrow { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 14px 16px; }
+  .rrow .cap { grid-column: 1; }
+  .rrow .need { grid-column: 1; padding: 0; }
+  .rrow .ready { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+  .rrow .note { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .summary { grid-template-columns: minmax(0, 1fr); }
+  .gates { grid-template-columns: minmax(0, 1fr); }
+  .cad { grid-template-columns: minmax(0, 1fr); }
+  .cad .len, .cad .what { grid-column: 1; grid-row: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fill, .tick { transition: width 220ms ease, left 220ms ease; }
+}
+@media print {
+  @page { size: letter landscape; margin: 9mm; }
+  body { background: #fff; color: #13202a; padding: 0; font-size: 10.5px; }
+  .wrap { gap: 10px; max-width: none; }
+  .top h1 { font-size: 24px; }
+  .top .lede { font-size: 11px; }
+  .tile, .gate, .board, .cad { box-shadow: none; break-inside: avoid; }
+  .tile.day input, .tile.day .hint { display: none; }
+  .gate { padding: 8px 10px; gap: 4px; }
+  .gate .name { font-size: 12.5px; }
+  .whead, .wrow { padding: 4px 10px; gap: 10px; }
+  .rhead, .rrow { padding: 4px 10px; }
+  .cad { padding: 6px 10px; }
+  .foot { padding-top: 6px; }
+}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Proof deployment · Firm 07 · synthetic data</div>
+    <h1>First-Firm Runbook</h1>
+    <p class="lede">Twelve weeks from a signed metric to a cleared one, for one accounting firm. Five gates, each with an owner and the evidence that clears it. Status is computed from evidence dates and the billing export. Nobody types it in.</p>
+  </header>
+
+  <section class="summary" aria-label="Summary">
+    <div class="tile metric">
+      <span class="eyebrow">Metric the sponsor signed</span>
+      <span class="big">$24,000 new monthly advisory revenue by day 90</span>
+      <span class="small" id="metric-sub"></span>
+    </div>
+    <div class="tile" id="pace-tile">
+      <span class="eyebrow" id="pace-eyebrow">Now</span>
+      <span class="num" id="pace-now">$0</span>
+      <div class="bar" id="pace-bar" role="img" aria-label="Progress to target against time used"><div class="fill plan" id="pace-fill" style="width:0%"></div><div class="tick" id="pace-tick" style="left:0%"></div></div>
+      <span class="tiny" id="pace-label"></span>
+      <span id="pace-status"></span>
+    </div>
+    <div class="tile" id="gates-tile">
+      <span class="eyebrow">Gates cleared</span>
+      <span class="num" id="gates-num">0<small> of 5</small></span>
+      <span class="small" id="gates-next"></span>
+    </div>
+    <div class="tile day">
+      <label for="day">As of day <span class="mono" id="day-num">45</span></label>
+      <input type="range" id="day" min="0" max="90" step="1" value="45" aria-describedby="day-hint">
+      <span class="date" id="day-date"></span>
+      <span class="tiny hint" id="day-hint">Drag through the synthetic run. Every status on this page is computed from the day, the evidence dates and the billing series.</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="gates-title">
+    <div class="section-head" style="margin-bottom:10px">
+      <h2 id="gates-title">Five gates</h2>
+      <span class="tiny">A gate clears only when its evidence carries a date. Late is any day past target without it.</span>
+    </div>
+    <div class="gates" id="gates"></div>
+  </section>
+
+  <section class="board" aria-labelledby="weeks-title">
+    <div class="pad section-head"><h2 id="weeks-title">Twelve weeks</h2><span class="tiny">The highlighted row is the current week for the day above.</span></div>
+    <div class="whead" aria-hidden="true"><span>Week</span><span>Days</span><span>The work</span><span>Gate</span><span>Monday check</span></div>
+    <div id="weeks"></div>
+  </section>
+
+  <div class="two">
+    <section class="board" aria-labelledby="recon-title">
+      <div class="pad section-head"><h2 id="recon-title">What the cohort needs, against what is ready</h2><span class="tiny">One calendar for the go-live plan and the build plan</span></div>
+      <div class="rhead" aria-hidden="true"><span>Capability</span><span>Needed</span><span>Readiness</span><span>Note</span></div>
+      <div id="recon"></div>
+    </section>
+    <section class="cadence" aria-labelledby="cad-title">
+      <div class="section-head"><h2 id="cad-title" style="font-size:19px">The week</h2></div>
+      <div class="cad"><span class="dayname">Monday</span><span class="len">30 min</span><span class="what"><b>Gate check.</b> Claude drafts the note to the CEO from this page. The ops lead checks it and sends it.</span></div>
+      <div class="cad"><span class="dayname">Wednesday</span><span class="len">20 min</span><span class="what"><b>Firm stand-up</b> with the firm lead and the advisors: actions taken, clients stuck, what product needs to hear.</span></div>
+      <div class="cad"><span class="dayname">Friday</span><span class="len">One line</span><span class="what"><b>To the sponsor's operating partner:</b> pace, the next gate, and anything short of the bar.</span></div>
+      <div class="owners">
+        <span><b>Ops lead</b> runs the gates, the calendar and the notes. This role.</span>
+        <span><b>Firm lead</b> owns the advisors and the client conversations.</span>
+        <span><b>Product</b> owns insight quality, connectors and acceptance.</span>
+        <span><b>Sponsor</b> signed the metric and reads the Friday line.</span>
+      </div>
+    </section>
+  </div>
+
+  <section class="board" aria-labelledby="build-title">
+    <div class="pad section-head"><h2 id="build-title">Build and release, alongside</h2><span class="tiny">What keeps the readiness table above honest</span></div>
+    <div class="brow"><div class="bk">Backlog triage</div><div class="bw">Monday, 20 minutes</div><div class="bt">Every item the firm raises is tagged to a capability, duplicates are merged, and each one leaves with an owner and a due date. Anything that blocks a gate is escalated to product the same day.</div></div>
+    <div class="brow"><div class="bk">Release gate</div><div class="bw">Before deployment-ready</div><div class="bt">A capability reads deployment-ready in the table above only after its method is ratified, acceptance evidence is attached to every criterion, and one firm pilot has passed. Demo-ready is everything short of that.</div></div>
+    <div class="brow"><div class="bk">Build status</div><div class="bw">Wednesday stand-up</div><div class="bt">One line per capability in build: what shipped, what is blocked, the acceptance date. It is read at the stand-up and carried into the Monday note, so the firm never hears a date the build cannot keep.</div></div>
+  </section>
+  <footer class="foot">
+    <p><b style="color:var(--ink)">How status is set.</b> Pace is progress to target minus the share of the 90 days already used. On track at 5 points behind or better. At risk down to 20 points behind. Off track beyond that. The day-45 checkpoint is scored the same way and stays on the record.</p>
+    <p>Prototype by Ademar Perez, built with Claude. Firm, sponsor, cohort, dates and dollars are synthetic.</p>
+  </footer>
+</div>
+<script>
+(() => {
+  "use strict";
+  const GO_LIVE = "2026-10-05";
+  const DAYS = 90;
+  const TARGET = 24000;
+  const COHORT = 38;
+  // Synthetic billing series: [day, new monthly advisory revenue]
+  const SERIES = [[0, 0], [7, 0], [14, 0], [21, 1800], [28, 4200], [35, 6600], [42, 9000], [49, 12600], [56, 15000], [63, 18000], [70, 20400], [77, 22200], [84, 24000], [90, 25200]];
+  const GATES = [
+    { n: 1, name: "Books connected and clean", target: 10, cleared: 9, owner: "Firm lead",
+      evidence: "Ledger readiness report: 35 of 38 clients connected, bank feeds under 3 days old, reconciliation backlog under a week." },
+    { n: 2, name: "Chart of accounts mapped", target: 14, cleared: 16, owner: "Ops lead",
+      evidence: "Mapping sheet signed by the firm lead. Unmapped accounts at zero." },
+    { n: 3, name: "First insight delivered", target: 21, cleared: 22, owner: "Product",
+      evidence: "Usage log: every connected client has one insight surfaced and opened by its advisor." },
+    { n: 4, name: "Advisor acted", target: 45, cleared: 51, owner: "Firm lead",
+      evidence: "Action log: an advisor took an insight into a client conversation for 60 percent of the cohort." },
+    { n: 5, name: "Metric on pace at the checkpoint", target: 45, cleared: null, checkpoint: true, owner: "Ops lead",
+      evidence: "Billing export on day 45, read against the pace line. The result stays on the record either way." },
+  ];
+  const WEEKS = [
+    { w: 1, from: 1, to: 7, gate: "1", work: "Kickoff with the firm lead and the sponsor's operating partner. Pick the launch cohort of 38 clients. Connect bank feeds and ledgers.", check: "Clients connected, of 38" },
+    { w: 2, from: 8, to: 14, gate: "1, 2", work: "Ledger readiness sweep: stale feeds, reconciliation backlog. Map every client's chart of accounts to the standard chart.", check: "Unmapped accounts. Backlog in days" },
+    { w: 3, from: 15, to: 21, gate: "3", work: "Advisor training, two sessions, on reading an insight and taking it to a client. First insights surfaced for every connected client.", check: "Clients with an insight opened" },
+    { w: 4, from: 22, to: 28, gate: "4", work: "First client conversations. Each advisor takes one insight to one client and logs the action.", check: "Actions logged, per advisor" },
+    { w: 5, from: 29, to: 35, gate: "4", work: "Offer the advisory plan to every client who acted. Price from the firm's own book this week.", check: "Plans offered. Plans signed" },
+    { w: 6, from: 36, to: 42, gate: "1 to 3", work: "Second cohort of 12 clients connected, mapped and trained in half the time of the first.", check: "Cycle time against cohort 1" },
+    { w: 7, from: 43, to: 49, gate: "4, 5", work: "Day-45 checkpoint. Pace read from the billing export. Sponsor note with the honest gap and the fix.", check: "Revenue against the pace line" },
+    { w: 8, from: 50, to: 56, gate: "", work: "Fix what the checkpoint found: advisor coverage, plan pricing, insight quality. Benchmark pricing arrives with the peer connector.", check: "Actions per advisor. Revenue per client" },
+    { w: 9, from: 57, to: 63, gate: "", work: "Convert the second cohort. Playbook v1.1 from everything that changed since week 1.", check: "Plans signed, cohort 2" },
+    { w: 10, from: 64, to: 70, gate: "", work: "Firm-wide: every advisor trained, every client with connected books gets an insight each week.", check: "Coverage, clients and advisors" },
+    { w: 11, from: 71, to: 77, gate: "", work: "Renewals and the core tier. Pricing review with the firm lead against the peer benchmark.", check: "Revenue per client" },
+    { w: 12, from: 78, to: 90, gate: "Day 90", work: "Day-90 read from the billing export. Sign-off memo to the sponsor. Playbook v2 handed to the next firm.", check: "Metric cleared, yes or no" },
+  ];
+  const RECON = [
+    { cap: "Cash flow forecast", need: "Week 3", ready: "deploy", note: "Ships with the ledger connector. Acceptance signed." },
+    { cap: "Receivables monitoring", need: "Week 3", ready: "deploy", note: "Acceptance signed. Alerts route to the advisor." },
+    { cap: "Peer benchmarking for pricing", need: "Week 5", ready: "demo", conflict: true,
+      note: "Week 5 prices the advisory plan from it and the peer connector is demo-ready only. Resolution: price from the firm's own book in week 5 and move benchmark pricing to week 8, when the connector clears acceptance." },
+    { cap: "Revenue reconciliation, billed against should-have-billed", need: "Week 8", ready: "build", note: "Acceptance due on day 40. No conflict if it holds. Read it at the day-45 checkpoint." },
+  ];
+  const READY = { deploy: ["good", "Deployment-ready"], demo: ["warn", "Demo-ready"], build: ["neutral", "In build"] };
+  const LABEL = { good: "On track", warn: "At risk", crit: "Off track", plan: "Planned" };
+  const CLEAR_DAY = (SERIES.find(([, v]) => v >= TARGET) || [null])[0];
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (v) => "$" + Math.round(v).toLocaleString("en-US");
+  const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d; };
+  const shortDate = (n) => addDays(GO_LIVE, n).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const longDate = (n) => addDays(GO_LIVE, n).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+
+  function value(day) {
+    for (let i = 1; i < SERIES.length; i++) {
+      const [d0, v0] = SERIES[i - 1], [d1, v1] = SERIES[i];
+      if (day <= d1) return v0 + (v1 - v0) * ((day - d0) / (d1 - d0));
+    }
+    return SERIES[SERIES.length - 1][1];
+  }
+  function evalPace(day) {
+    const now = value(day);
+    const progress = Math.max(0, Math.min(1, now / TARGET));
+    const elapsed = day / DAYS;
+    const pace = (progress - elapsed) * 100;
+    const status = day === 0 ? "plan" : now >= TARGET ? "good" : pace >= -5 ? "good" : pace >= -20 ? "warn" : "crit";
+    return { now, progress, elapsed, pace, status, paceValue: TARGET * elapsed };
+  }
+  function gateStatus(g, day) {
+    if (g.checkpoint) {
+      if (day < g.target) return day >= g.target - 7 ? { s: "warn", t: `Due in ${g.target - day} day${g.target - day === 1 ? "" : "s"}` } : { s: "plan", t: `Planned, day ${g.target}` };
+      const e = evalPace(g.target);
+      return e.status === "good"
+        ? { s: "good", t: `On pace on day ${g.target}: ${money(e.now)} against ${money(e.paceValue)}` }
+        : { s: e.status, t: `${LABEL[e.status]} on day ${g.target}: ${money(e.now)} against ${money(e.paceValue)} on the pace line` };
+    }
+    if (g.cleared != null && day >= g.cleared) {
+      return g.cleared > g.target
+        ? { s: "good", t: `Cleared day ${g.cleared}, ${g.cleared - g.target} day${g.cleared - g.target === 1 ? "" : "s"} late` }
+        : { s: "good", t: `Cleared day ${g.cleared}, ${g.target - g.cleared} day${g.target - g.cleared === 1 ? "" : "s"} early` };
+    }
+    if (day > g.target) return { s: "crit", t: `Late, ${day - g.target} day${day - g.target === 1 ? "" : "s"} past target, no evidence yet` };
+    if (g.target === day) return { s: "warn", t: "Due today" };
+    if (g.target - day <= 7) return { s: "warn", t: `Due in ${g.target - day} day${g.target - day === 1 ? "" : "s"}` };
+    return { s: "plan", t: `Planned, day ${g.target}` };
+  }
+  function icon(s) {
+    if (s === "good") return `<svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--good)"/><path d="M5.2 9.3l2.4 2.4 5-5.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    if (s === "warn") return `<svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--warn)"/><path d="M9 4.8v5M9 12.6v.4" fill="none" stroke="#13202a" stroke-width="2" stroke-linecap="round"/></svg>`;
+    if (s === "crit") return `<svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--crit)"/><path d="M6 6l6 6M12 6l-6 6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`;
+    return `<svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--line-strong)" stroke-width="2"/></svg>`;
+  }
+  const pill = (s, text) => `<span class="pill ${s}">${icon(s)}${esc(text)}</span>`;
+
+  function renderStatic() {
+    $("metric-sub").textContent = `Firm 07 in Project Cedar. ${COHORT} clients in the launch cohort. Go-live ${longDate(0)}. Day 90 on ${longDate(DAYS)}.`;
+    $("recon").innerHTML = RECON.map((r) => {
+      const [s, label] = READY[r.ready];
+      return `<div class="rrow${r.conflict ? " conflict" : ""}">
+        <div class="cap">${esc(r.cap)}</div>
+        <div class="need">${esc(r.need)}</div>
+        <div class="ready">${pill(s, label)}</div>
+        <div class="note">${r.conflict ? "<b>Conflict.</b> " : ""}${esc(r.note)}</div>
+      </div>`;
+    }).join("");
+  }
+
+  function render(day) {
+    $("day-num").textContent = day;
+    $("day-date").textContent = `${longDate(day)} · day ${day} of ${DAYS}`;
+
+    const e = evalPace(day);
+    const cleared = CLEAR_DAY != null && day >= CLEAR_DAY;
+    $("pace-eyebrow").textContent = day === 0 ? "Now, at go-live" : `Now, day ${day}`;
+    $("pace-now").textContent = money(e.now);
+    const fillClass = cleared ? "good" : e.status;
+    $("pace-fill").className = `fill ${fillClass}`;
+    $("pace-fill").style.width = (e.progress * 100).toFixed(1) + "%";
+    $("pace-tick").style.left = (e.elapsed * 100).toFixed(1) + "%";
+    $("pace-bar").setAttribute("aria-label", `${Math.round(e.progress * 100)} percent of target reached, ${Math.round(e.elapsed * 100)} percent of the 90 days used`);
+    $("pace-label").textContent = `${Math.round(e.progress * 100)}% of target · pace line at ${money(e.paceValue)}`;
+    $("pace-status").innerHTML = cleared ? pill("good", `Cleared on day ${CLEAR_DAY}, ${shortDate(CLEAR_DAY)}`)
+      : day === 0 ? pill("plan", "Go-live") : pill(e.status, LABEL[e.status]);
+
+    const states = GATES.map((g) => [g, gateStatus(g, day)]);
+    $("gates").innerHTML = states.map(([g, st]) => `
+      <article class="gate ${st.s}">
+        <span class="eyebrow">Gate ${g.n}</span>
+        <div class="name">${esc(g.name)}</div>
+        <div class="when">Target day ${g.target} · ${shortDate(g.target)}</div>
+        <div class="kv"><b>Owner</b><span>${esc(g.owner)}</span></div>
+        <div class="kv"><b>Evidence that clears it</b><span>${esc(g.evidence)}</span></div>
+        <div class="status">${pill(st.s, st.t)}</div>
+      </article>`).join("");
+    const good = states.filter(([, st]) => st.s === "good").length;
+    $("gates-num").innerHTML = `${good}<small> of 5</small>`;
+    const open = states.find(([, st]) => st.s !== "good");
+    $("gates-next").textContent = open
+      ? (open[1].s === "crit" ? `Late: ${open[0].name}, target day ${open[0].target}` : open[1].s === "warn" && !open[0].checkpoint ? `Due: ${open[0].name}, day ${open[0].target}` : `Next: ${open[0].name}, day ${open[0].target}`)
+      : "Every gate cleared";
+
+    const week = day === 0 ? 0 : Math.min(12, Math.ceil(day / 7));
+    $("weeks").innerHTML = WEEKS.map((w) => `
+      <div class="wrow${w.w === week ? " now" : ""}">
+        <div class="w">W${w.w}</div>
+        <div class="d">Days ${w.from} to ${w.to}</div>
+        <div class="work">${esc(w.work)}</div>
+        <div class="g"><span class="lbl">Gate</span>${esc(w.gate) || "<span style='color:var(--ink-3)'>Between gates</span>"}</div>
+        <div class="check"><span class="lbl">Monday check</span>${esc(w.check)}</div>
+      </div>`).join("");
+  }
+
+  renderStatic();
+  const slider = $("day");
+  render(Number(slider.value));
+  slider.addEventListener("input", () => render(Number(slider.value)));
+})();
+</script>
+
+<style>
+/* Astor Point palette and type, applied to this copy only. */
+:root{--bg:#F4F5F7;--surface:#FFFFFF;--surface-2:#E8EAEE;--ink:#232E40;--ink-2:#5A6472;--ink-3:#6B7584;--line:#DCDFE5;--line-strong:#C3C9D3;--accent:#232E40;--accent-ink:#F4F5F7;--accent-soft:#E8EAEE;--track:#E1E4EA;--display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;--body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+:root[data-ap-theme="dark"]{--bg:#161D2B;--surface:#232E40;--surface-2:#2B384D;--ink:#F4F5F7;--ink-2:#C3C9D3;--ink-3:#8E97A5;--line:#34415A;--line-strong:#46546E;--accent:#C9CFDA;--accent-ink:#232E40;--accent-soft:rgba(201,207,218,.12);--track:#34415A;}
+h1,h2{letter-spacing:-.01em}
+</style>
+
+<a href="index.html" style="position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;background:#232E40;color:#F4F5F7;border:1px solid #C9CFDA;font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:11px 16px;border-radius:7px;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.3)">&larr; Portfolio</a>
+<script>(function(){function top(){window.scrollTo(0,0)}try{history.scrollRestoration="manual"}catch(e){}top();window.addEventListener("load",function(){top();setTimeout(top,80);setTimeout(top,300)})})()</script>

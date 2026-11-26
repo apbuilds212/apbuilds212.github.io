@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operational Drag Calculator</title>
+
+
+<!-- Applies the saved theme before first paint. Same script as the other pages. -->
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('ap-theme');
+    if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-ap-theme', t);
+  }catch(e){}
+})();
+</script>
+
+<style>
+/* Operational Drag Calculator (AP-95). Palette and type match the rest of the site. */
+:root,:root[data-ap-theme="light"]{
+  color-scheme:light;
+  --paper:#F4F5F7; --ink:#232E40; --body:#232E40; --muted:#5A6472;
+  --rule:rgba(35,46,64,.12); --card:#FFFFFF; --navy:#232E40; --silver:#C9CFDA; --dim:#C3C9D3;
+  --accent:#232E40; --accent-soft:#E8EAEE;
+  --btn-bg:#232E40; --btn-fg:#F4F5F7;
+}
+:root[data-ap-theme="dark"]{
+  color-scheme:dark;
+  --paper:#161D2B; --ink:#F4F5F7; --body:#C3C9D3; --muted:#8E97A5;
+  --rule:rgba(244,245,247,.12); --card:#232E40; --navy:#232E40; --silver:#C9CFDA; --dim:#C3C9D3;
+  --accent:#C9CFDA; --accent-soft:rgba(201,207,218,.12);
+  --btn-bg:#C9CFDA; --btn-fg:#232E40;
+}
+
+
+*{box-sizing:border-box}
+/* .lines li is a flex row, which ignores the hidden attribute without this rule,
+   so the "Releases redone" row kept showing at $0. */
+[hidden]{display:none !important}
+body{
+  margin:0; background:var(--paper); color:var(--body);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:17px; line-height:1.65; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{
+  font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  color:var(--ink); font-weight:600; letter-spacing:-.01em; line-height:1.18; margin:0;
+}
+a{color:inherit}
+p{margin:0 0 1.1em}
+p:last-child{margin-bottom:0}
+.wrap{max-width:820px; margin:0 auto; padding:0 24px}
+@media(max-width:480px){ .wrap{padding:0 16px} .bar{padding-left:16px !important; padding-right:16px !important} }
+section{padding:52px 0; border-top:1px solid var(--rule)}
+.eyebrow{font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--accent); margin:0 0 18px}
+header{border-bottom:1px solid var(--rule)}
+.bar{display:flex; align-items:center; gap:13px; padding:18px 24px; max-width:820px; margin:0 auto}
+.bar a.home{display:flex; align-items:center; gap:13px; text-decoration:none}
+.mark{width:42px; height:42px; border-radius:9px; flex:0 0 auto; display:block}
+.brand{font-family:"Iowan Old Style",Palatino,Georgia,serif; font-size:18px; color:var(--ink); font-weight:600; letter-spacing:.01em}
+.brand small{display:block; font-family:inherit; font-size:11.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:400; margin-top:1px}
+
+.hero{padding:56px 0 44px; border-top:0}
+.hero h1{font-size:clamp(29px,5.2vw,42px); max-width:22ch}
+.hero .sub{font-size:clamp(18px,2.4vw,20px); margin-top:20px; max-width:54ch}
+h2{font-size:clamp(22px,3.2vw,26px); margin-bottom:8px}
+
+.card{border:1px solid var(--rule); border-radius:11px; padding:24px; background:var(--card); margin-top:24px}
+.card .lede{font-size:15.5px; color:var(--muted); margin-bottom:18px}
+.grid{display:grid; grid-template-columns:1fr 1fr; gap:4px 20px}
+@media(max-width:620px){ .grid{grid-template-columns:1fr} }
+.field{margin-bottom:14px}
+.field.full{grid-column:1 / -1}
+.field label{display:block; font-size:14px; font-weight:600; color:var(--ink); margin-bottom:6px}
+.field input{
+  width:100%; font:inherit; font-size:16px; color:var(--ink); background:var(--paper);
+  border:1px solid var(--rule); border-radius:7px; padding:10px 12px;
+}
+.field input:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent)}
+.hint{font-size:13.5px; color:var(--muted); margin-top:5px}
+
+.result{border:1px solid var(--accent); border-radius:11px; padding:24px; background:var(--card); margin-top:24px}
+.big{font-family:"Iowan Old Style",Palatino,Georgia,serif; color:var(--ink); font-size:clamp(34px,6vw,48px); font-weight:600; line-height:1.1; margin:4px 0 6px}
+.result .per{font-size:15px; color:var(--muted)}
+.lines{list-style:none; padding:0; margin:18px 0 0}
+.lines li{display:flex; justify-content:space-between; gap:16px; padding:10px 0; border-bottom:1px solid var(--rule); font-size:15.5px}
+.lines li:last-child{border-bottom:0}
+.lines b{color:var(--ink); font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums}
+.math{font-size:13.5px; color:var(--muted); margin-top:14px}
+
+ol.qs{padding-left:22px; margin:16px 0 0}
+ol.qs li{padding:5px 0; font-size:16px}
+.btn{
+  display:inline-block; background:var(--btn-bg); color:var(--btn-fg); text-decoration:none; cursor:pointer;
+  padding:12px 22px; border-radius:7px; font:inherit; font-size:15.5px; font-weight:600; border:1px solid var(--btn-bg);
+}
+.btn:hover{opacity:.9}
+.btn:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+.btn-ghost{background:transparent; color:var(--ink); border-color:var(--rule)}
+.cta-row{display:flex; flex-wrap:wrap; gap:12px; margin-top:22px}
+.note{font-size:13.5px; color:var(--muted); margin-top:12px}
+.copybox{display:block; width:100%; margin-top:14px; font:inherit; font-size:14.5px; line-height:1.5; color:var(--ink);
+  background:var(--card); border:1px solid var(--rule); border-radius:7px; padding:10px 12px; resize:vertical}
+.copybox:focus{outline:2px solid var(--accent); outline-offset:1px}
+footer{border-top:1px solid var(--rule); padding:30px 0 42px; font-size:14px; color:var(--muted)}
+/* theme-toggle:start (AP-116). The same button the main pages carry in their header. */
+.theme-toggle{
+  flex:0 0 auto; margin-left:auto; width:36px; height:36px; padding:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:transparent; color:var(--muted); border:1px solid var(--rule);
+  border-radius:8px; cursor:pointer; -webkit-appearance:none; appearance:none;
+  transition:color .15s ease, border-color .15s ease;
+}
+.theme-toggle:hover{color:var(--accent); border-color:var(--accent)}
+.theme-toggle:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.theme-toggle svg{width:17px; height:17px}
+.icon-sun{display:none}
+.icon-moon{display:block}
+:root[data-ap-theme="dark"] .icon-sun{display:block}
+:root[data-ap-theme="dark"] .icon-moon{display:none}
+/* theme-toggle:end */
+</style>
+
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <a class="home" href="index.html"><img src="mark.png" alt="" class="mark" width="42" height="42"><span class="brand">Astor Point<small>Consulting</small></span></a>
+    <!-- theme-toggle:start -->
+    <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Switch theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 2.4v2.3M12 19.3v2.3M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.4 12h2.3M19.3 12h2.3M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/>
+      </svg>
+    </button>
+    <!-- theme-toggle:end -->
+  </div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Operational Drag Calculator · free, no sign-up</p>
+    <h1>What does one recurring workflow cost you a year?</h1>
+    <p class="sub">This prices the workflow that eats senior time every week: the status report, the planning roll-up, the release update. It runs on your own numbers, and the total is the price of leaving it as it is.</p>
+
+    <form class="card" id="calc" onsubmit="return false">
+      <h2>The workflow</h2>
+      <p class="lede">The count covers everyone who touches it each time it runs, including the people who answer questions about it.</p>
+      <div class="grid">
+        <div class="field full">
+          <label for="w-name">What is it called?</label>
+          <input id="w-name" type="text" placeholder="Weekly leadership status report" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="w-people">People who touch it each time</label>
+          <input id="w-people" type="number" min="0" step="1" value="6" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="w-hours">Hours each person spends, each time</label>
+          <input id="w-hours" type="number" min="0" step="0.25" value="0.5" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label for="w-freq">Times it runs a month</label>
+          <input id="w-freq" type="number" min="0" step="1" value="4" inputmode="numeric">
+          <p class="hint">Weekly is 4. Every two weeks is 2.</p>
+        </div>
+        <div class="field">
+          <label for="w-salary">Average salary of those people ($)</label>
+          <input id="w-salary" type="number" min="0" step="5000" value="150000" inputmode="numeric">
+        </div>
+      </div>
+    </form>
+
+    <form class="card" id="calc2" onsubmit="return false">
+      <h2>A release that went out before the business was ready</h2>
+      <p class="lede">Optional. A launch where Support, Sales or another team heard late, or a change from another team broke it, and engineering time went to rework or a rollback. Engineers at 0 skips this part.</p>
+      <div class="grid">
+        <div class="field">
+          <label for="r-eng">Engineers on that work</label>
+          <input id="r-eng" type="number" min="0" step="1" value="0" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="r-weeks">Weeks of their work lost or redone</label>
+          <input id="r-weeks" type="number" min="0" step="0.5" value="2" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label for="r-salary">Average engineer salary ($)</label>
+          <input id="r-salary" type="number" min="0" step="5000" value="150000" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="r-times">Times a year this happens</label>
+          <input id="r-times" type="number" min="0" step="1" value="1" inputmode="numeric">
+        </div>
+      </div>
+    </form>
+
+    <form class="card" id="calc3" onsubmit="return false">
+      <div class="grid">
+        <div class="field">
+          <label for="mult">Benefits and taxes multiplier</label>
+          <input id="mult" type="number" min="1" step="0.05" value="1.3" inputmode="decimal">
+          <p class="hint">Salary times this gives the loaded cost. Your finance team's figure is the better one if you have it.</p>
+        </div>
+      </div>
+    </form>
+
+    <div class="result" id="result" aria-live="polite">
+      <p class="eyebrow" style="margin-bottom:6px">Cost of leaving it as it is</p>
+      <p class="big" id="o-total">$0</p>
+      <p class="per" id="o-per">a year</p>
+      <ul class="lines">
+        <li><span id="o-wname">The workflow</span><b id="o-wcost">$0</b></li>
+        <li><span>Hours it takes a year</span><b id="o-whours">0</b></li>
+        <li><span>Working weeks of one person</span><b id="o-wweeks">0</b></li>
+        <li id="o-rrow"><span>Releases redone or rolled back</span><b id="o-rcost">$0</b></li>
+      </ul>
+      <p class="math">Hourly cost is salary times the multiplier, over 2,080 working hours a year. Weekly cost is the same loaded salary over 52 weeks.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="eyebrow">Before you fix it</p>
+    <h2>Seven questions I ask before fixing any workflow</h2>
+    <ol class="qs">
+      <li>Should it exist?</li>
+      <li>Can it be eliminated?</li>
+      <li>Can it be simplified?</li>
+      <li>Who should own it?</li>
+      <li>What needs human judgment?</li>
+      <li>What can be automated?</li>
+      <li>What is fixing it worth, after a year of building and maintaining the fix?</li>
+    </ol>
+    <p style="margin-top:18px">A large number with a "no" to the first question is the best kind: the fix is to stop doing it.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="eyebrow">Take the number with you</p>
+    <h2>Copy the result for whoever signs off the budget</h2>
+    <p>The summary lists the workflow, the hours it takes a year and the total cost, in plain lines you can paste into an email.</p>
+    <div class="cta-row">
+      <button class="btn" type="button" id="copy">Copy the summary</button>
+    </div>
+    <textarea class="copybox" id="copy-box" readonly hidden rows="7" aria-label="Summary to copy"></textarea>
+    <p class="note" id="copied" hidden aria-live="polite">Copied. It is written for an email to whoever signs off the budget.</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var money = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD', maximumFractionDigits:0});
+  var num = new Intl.NumberFormat('en-US', {maximumFractionDigits:0});
+  var one = new Intl.NumberFormat('en-US', {maximumFractionDigits:1});
+  function v(id){ var x = parseFloat($(id).value); return isFinite(x) && x > 0 ? x : 0; }
+  var state = {};
+  var used = false;
+
+  function calc(){
+    var mult = v('mult') || 1;
+    var wHours = v('w-people') * v('w-hours') * v('w-freq') * 12;
+    var wCost = wHours * (v('w-salary') * mult / 2080);
+    var rCost = v('r-eng') * v('r-weeks') * (v('r-salary') * mult / 52) * v('r-times');
+    var total = wCost + rCost;
+    var name = $('w-name').value.trim() || 'The workflow';
+    $('o-total').textContent = money.format(total);
+    $('o-per').textContent = 'a year, or ' + money.format(total / 4) + ' a quarter';
+    $('o-wname').textContent = name;
+    $('o-wcost').textContent = money.format(wCost);
+    $('o-whours').textContent = num.format(wHours);
+    $('o-wweeks').textContent = one.format(wHours / 40);
+    $('o-rrow').hidden = rCost === 0;
+    $('o-rcost').textContent = money.format(rCost);
+    state = {name:name, wCost:wCost, wHours:wHours, rCost:rCost, total:total};
+  }
+
+  function summary(){
+    var s = state, lines = [
+      'What leaving it as it is costs us a year',
+      '',
+      s.name + ': ' + money.format(s.wCost) + ' (' + num.format(s.wHours) + ' hours, ' + one.format(s.wHours / 40) + ' working weeks of one person)'
+    ];
+    if (s.rCost > 0) lines.push('Releases redone or rolled back: ' + money.format(s.rCost));
+    lines.push('Total: ' + money.format(s.total) + ' a year, ' + money.format(s.total / 4) + ' a quarter');
+    lines.push('', 'Our own people, hours and salaries, run through the Operational Drag Calculator');
+    return lines.join('\n');
+  }
+
+  document.querySelectorAll('#calc input, #calc2 input, #calc3 input').forEach(function(el){
+    el.addEventListener('input', function(){
+      calc();
+      if (!used) { used = true; try { if (window.posthog && posthog.capture) posthog.capture('calculator_used'); } catch(x){} }
+    });
+  });
+
+  // Copy the summary (AP-113). Embedded browsers (the LinkedIn in-app browser, preview
+  // panes) can refuse clipboard access, and some never show a prompt() dialog. So the
+  // summary always appears in a box on the page, selected, and the note says truthfully
+  // whether it reached the clipboard.
+  $('copy').addEventListener('click', function(){
+    var text = summary();
+    var box = $('copy-box'), note = $('copied');
+    var copied = false;
+    box.value = text;
+    box.hidden = false;
+    box.focus();
+    box.select();
+    function done(){
+      copied = true;
+      note.textContent = 'Copied. It is written for an email to whoever signs off the budget.';
+      note.hidden = false;
+    }
+    function manual(){
+      if (copied) return;
+      note.textContent = 'The summary is in the box, selected. Cmd+C or Ctrl+C copies it.';
+      note.hidden = false;
+    }
+    try { if (document.execCommand && document.execCommand('copy')) done(); } catch (x) {}
+    if (copied) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, manual);
+      setTimeout(manual, 800);
+    } else {
+      manual();
+    }
+  });
+
+  calc();
+})();
+</script>
+
+<footer>
+  <div class="wrap">
+    © 2026 Ademar Perez · New York, NY ·
+    <span style="user-select:all">ademar1906@gmail.com</span> ·
+    <a href="https://www.linkedin.com/in/ademarperez/" rel="me">LinkedIn</a>
+  </div>
+</footer>
+
+<!-- theme-toggle:start -->
+<script>
+// Theme toggle. The site opens light for everyone (AP-114). Clicking stores an
+// explicit choice, and the script in the head applies it before first paint.
+(function(){
+  var root = document.documentElement;
+  var btn  = document.getElementById('theme-toggle');
+  if (!btn) return;
+
+  function current(){
+    return root.getAttribute('data-ap-theme') === 'dark' ? 'dark' : 'light';
+  }
+  function label(){
+    var next = current() === 'dark' ? 'light' : 'dark';
+    btn.setAttribute('aria-label', 'Switch to ' + next + ' mode');
+    btn.setAttribute('title', 'Switch to ' + next + ' mode');
+  }
+
+  btn.addEventListener('click', function(){
+    var next = current() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-ap-theme', next);
+    try{ localStorage.setItem('ap-theme', next); }catch(e){}
+    label();
+  });
+
+  label();
+})();
+</script>
+<!-- theme-toggle:end -->
+
+<a href="index.html" style="position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;background:#232E40;color:#F4F5F7;border:1px solid #C9CFDA;font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:11px 16px;border-radius:7px;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.3)">&larr; Portfolio</a>
+<script>(function(){function top(){window.scrollTo(0,0)}try{history.scrollRestoration="manual"}catch(e){}top();window.addEventListener("load",function(){top();setTimeout(top,80);setTimeout(top,300)})})()</script>
+</body>
+</html>

@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Initiative Pulse</title>
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#f4f5f9; --card:#ffffff; --surface:#ffffff; --ink:#16163f; --muted:#646b86;
+    --line:#e3e5ee; --jw:#232E40; --jw-soft:#E8EAEE;
+    --green:#1a9c5b; --amber:#e08a00; --red:#d23b3b;
+    --green-bg:#e7f6ee; --amber-bg:#fdf2dd; --red-bg:#fbe7e7;
+    --ms-bg:#f7f9fb;
+    --shadow:0 1px 3px rgba(20,40,60,.08),0 4px 14px rgba(20,40,60,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 60px}
+
+  header.top{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:6px}
+  h1{font-size:24px;margin:0;letter-spacing:-.3px}
+  .sub{color:var(--muted);font-size:13px;margin-top:3px}
+  .asof{font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);
+        padding:7px 12px;border-radius:20px}
+  .asof b{color:var(--ink)}
+  .srcbadge{font-size:11.5px;font-weight:600;color:var(--jw);border:1px solid var(--jw);
+            background:var(--jw-soft);padding:7px 12px;border-radius:20px;display:flex;align-items:center;gap:6px}
+  .pulse{width:8px;height:8px;border-radius:50%;background:var(--green);
+         animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+  /* KPI strip */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:22px 0 8px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;box-shadow:var(--shadow)}
+  .kpi .n{font-size:28px;font-weight:750;letter-spacing:-.5px;line-height:1}
+  .kpi .n.jump{cursor:pointer;color:var(--red);text-decoration:underline;text-decoration-thickness:2px;
+               text-underline-offset:4px}
+  .kpi .n.jump.confirm{color:#6a4bbd}
+  @keyframes flashcard{0%,60%{box-shadow:0 0 0 3px var(--flash,var(--red)),var(--shadow)}100%{box-shadow:var(--shadow)}}
+  .card.flash{animation:flashcard 1.6s ease-out}
+  .kpi .l{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.35}
+  .kpi .bar{height:5px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+  .kpi .bar > i{display:block;height:100%;border-radius:3px;background:var(--jw)}
+  .rag-counts{display:flex;gap:14px;margin-top:8px}
+  .rag-counts span{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .dot.green{background:var(--green)} .dot.amber{background:var(--amber)} .dot.red{background:var(--red)}
+
+  /* controls */
+  .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:24px 0 14px}
+  .controls .label{font-size:12px;color:var(--muted);margin-right:2px}
+  .chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12.5px;
+        padding:6px 12px;border-radius:18px;cursor:pointer;transition:.12s;font-family:inherit}
+  .chip:hover{border-color:#c4ccd6}
+  .chip.active{background:var(--jw);border-color:var(--jw);color:#fff}
+  .chip.active[data-v="green"]{background:var(--green);border-color:var(--green)}
+  .chip.active[data-v="amber"]{background:var(--amber);border-color:var(--amber)}
+  .chip.active[data-v="red"]{background:var(--red);border-color:var(--red)}
+  .spacer{flex:1}
+
+  /* board */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px 17px;
+        box-shadow:var(--shadow);border-left:5px solid var(--line);position:relative}
+  .card.green{border-left-color:var(--green)} .card.amber{border-left-color:var(--amber)} .card.red{border-left-color:var(--red)}
+  .card h3{margin:0 0 2px;font-size:15.5px;letter-spacing:-.2px;padding-right:60px}
+  .meta{font-size:12px;color:var(--muted);margin-bottom:11px}
+  .badges{position:absolute;top:15px;right:15px;display:flex;gap:6px;align-items:center}
+  .stage{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
+         color:var(--jw);background:var(--jw-soft);padding:3px 8px;border-radius:6px}
+  .ragdot{width:13px;height:13px;border-radius:50%}
+  .ragdot.green{background:var(--green)} .ragdot.amber{background:var(--amber)} .ragdot.red{background:var(--red)}
+  .moved{font-size:13.5px;line-height:1.45;margin:0 0 12px}
+  .blocker{background:var(--red-bg);border-radius:7px;padding:7px 9px;margin:6px 0;font-size:12.5px;line-height:1.4}
+  .blocker .owner{color:var(--muted)}
+  .ms{display:flex;align-items:center;gap:7px;font-size:12.5px;background:var(--ms-bg);border:1px solid var(--line);
+      border-radius:7px;padding:7px 9px;margin-top:6px}
+  .ms .date{margin-left:auto;font-weight:700}
+  .foot{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);
+        font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+  .flag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:5px}
+  .flag.stale{background:var(--amber-bg);color:#9a6200}
+  .flag.confirm{background:#eee9fb;color:#6a4bbd}
+  .links span{color:var(--jw);margin-left:8px;font-weight:600}
+  .hood{background:var(--card);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);margin-top:26px}
+  .hood summary{cursor:pointer;padding:14px 18px;font-size:15.5px;font-weight:700;list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px}
+  .hood summary::-webkit-details-marker{display:none}
+  .hood summary .hint{font-weight:400;font-size:12.5px;color:var(--muted)}
+  .hood summary .hint::after{content:" · Show";color:var(--jw);font-weight:600}
+  .hood[open] summary .hint::after{content:" · Hide"}
+  .hood-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;padding:2px 18px 18px;border-top:1px solid var(--line)}
+  .hood-body>div{min-width:0}
+  .hood-body h4{margin:14px 0 4px;font-size:13.5px}
+  .hood-body p,.hood-body li{font-size:13px;color:var(--muted);line-height:1.45}
+  .hood-body p{margin:0;max-width:62ch}
+  .hood-body ol,.hood-body ul{margin:0;padding-left:18px;display:grid;gap:3px}
+  .hood-body .prompt{grid-column:1/-1;min-width:0}
+  .hood-body .prompt p{max-width:78ch}
+  .hood-body pre{margin:8px 0 0;background:var(--ms-bg);border:1px solid var(--line);border-radius:9px;padding:12px 14px;
+    font:12px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);white-space:pre-wrap;overflow:auto;max-height:460px}
+  @media(max-width:760px){.hood-body{grid-template-columns:minmax(0,1fr)}}
+  .note{font-size:12px;color:var(--muted);margin-top:26px;text-align:center;line-height:1.5;max-width:78ch;margin-inline:auto}
+  .note b{color:var(--ink)}
+  .chip:focus-visible,.kpi .n.jump:focus-visible{outline:2px solid var(--jw);outline-offset:2px}
+
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  @media(prefers-reduced-motion:reduce){.pulse,.card.flash{animation:none}}
+</style>
+
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Initiative Pulse</h1>
+      <div class="sub">Northwind Services, a company that does not exist. Seven initiatives, four teams, one structured record each.</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span class="srcbadge"><span class="pulse"></span> Demo · sample data</span>
+      <div class="asof">As of <b id="asof">—</b></div>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="controls" id="controls">
+    <span class="label">RAG</span>
+    <button class="chip active" data-f="rag" data-v="all">All</button>
+    <button class="chip" data-f="rag" data-v="red">Red</button>
+    <button class="chip" data-f="rag" data-v="amber">Amber</button>
+    <button class="chip" data-f="rag" data-v="green">Green</button>
+    <span class="spacer"></span>
+    <span class="label">Team</span>
+    <button class="chip active" data-f="team" data-v="all">All teams</button>
+    <button class="chip" data-f="team" data-v="Operations">Operations</button>
+    <button class="chip" data-f="team" data-v="Finance">Finance</button>
+    <button class="chip" data-f="team" data-v="Customer">Customer</button>
+    <button class="chip" data-f="team" data-v="Platform">Platform</button>
+  </div>
+
+  <section class="grid" id="grid"></section>
+  <p id="grid-empty" hidden style="color:var(--muted);text-align:center;padding:20px 0">No initiatives match this filter.</p>
+
+  <details class="hood" id="hood">
+    <summary>How a record is built <span class="hint">The loop, the extractor's rules, and the edge cases it is tested against</span></summary>
+    <div class="hood-body">
+      <div>
+        <h4>The loop</h4>
+        <p>Claude reads the initiative's Jira issue and its Slack thread through connectors, reconciles the two into one record that matches the schema, writes the record to a Notion database, and posts the Monday leadership rollup back to Slack. The PM reads what it pulled and confirms. About two minutes.</p>
+        <h4>The extractor's rules</h4>
+        <ol>
+          <li>Restructure what is present and invent nothing: no facts, blockers, decisions or dates that are absent from the input. Empty beats invented.</li>
+          <li>A status, green, amber or red, only with clear evidence in the input. Without it, keep the prior status or flag the record.</li>
+          <li>Stamp the record "needs confirm" if the status was guessed, a required field was inferred, or the input contradicts itself.</li>
+          <li>A milestone without a date stays empty, and the record is flagged.</li>
+          <li>"What moved" is the change since last time. If that is unclear, say so and flag it.</li>
+          <li>Every record ends with a REVIEW line that names the fields that were inferred, or "none".</li>
+        </ol>
+      </div>
+      <div>
+        <h4>Edge cases it is tested against</h4>
+        <ul>
+          <li>A thin thread: two lines of chat and no stated status.</li>
+          <li>A contradictory thread: the ticket says Build, the chat says paused.</li>
+          <li>A missing owner.</li>
+          <li>A milestone with no date.</li>
+          <li>An update that describes the project instead of what changed.</li>
+        </ul>
+        <h4>The failure that shaped rule 3</h4>
+        <p>The first version of the prompt read a thin thread, invented a green status and a milestone date, and reported itself confident. The card on this board flagged "needs confirm" is what the fixed prompt does with the same kind of input: it fills what it can, leaves the rest empty, and hands the gap to a person.</p>
+      </div>
+      <div class="prompt">
+        <h4>The prompt that produced these records</h4>
+        <p>The system prompt below runs in Claude with the tracker and chat connectors attached. The teams and id slugs are the fictional company's. The PM's message follows it.</p>
+<pre>You convert a Product Manager's raw, unstructured status input into ONE
+Initiative Pulse record that strictly conforms to the schema below. You are an
+extractor, not an author: you restructure what is present, you do not invent.
+
+SCHEMA (required fields must always be present):
+  id              string  slug like "ops-001", reuse if given, else null
+  name            string
+  mission_team    string  one of: Operations, Finance, Customer, Platform
+  pm_owner        string
+  pdlc_stage      enum    Discovery|Definition|Build|QA|GTM|Launched|Paused
+  rag             enum    green|amber|red
+  what_moved      string  what CHANGED since last update; 1 to 3 sentences
+  blockers        list    each: {issue, owner, since?}; [] if none
+  next_milestone  object  {label, date(YYYY-MM-DD)}
+  decisions       list    each: {decision, date, by?}; [] if none
+  links           object  {spec?, jira?, slack?}
+  updated_at      date    today's date (YYYY-MM-DD)
+  confidence      enum    confirmed | needs_human_confirm
+
+RULES
+1. Restructure only. Do not add facts, blockers, decisions, or dates that are
+   not in the input. Empty is better than invented.
+2. RAG: choose green/amber/red ONLY if the input gives clear evidence
+   (e.g. "blocked", "at risk", "on track", a slipped date). If there is no
+   evidence, leave rag as the prior value if provided, else set
+   confidence=needs_human_confirm and make your best guess explicit.
+3. Set confidence=needs_human_confirm if ANY of:
+   - rag had to be guessed without clear evidence,
+   - a required field is missing from the input and you had to infer it,
+   - the input is internally contradictory.
+   Otherwise confidence=confirmed.
+4. Dates: normalize to YYYY-MM-DD. Never fabricate a date. If a milestone has
+   no date, set date=null and confidence=needs_human_confirm.
+5. what_moved is the DELTA, not a description of the project. If you can't tell
+   what changed, say so plainly and flag for confirmation.
+6. Output VALID YAML only. No commentary, no markdown fences.
+
+After the record, output one line beginning "REVIEW:" listing exactly which
+fields you inferred or were unsure about (or "REVIEW: none").</pre>
+        <h4>What the PM sends</h4>
+<pre>Raw input:
+&lt;&lt;&lt;
+{the Jira issue and Slack thread the connectors pulled, or a pasted paragraph}
+&gt;&gt;&gt;
+
+If you have last week's record for this initiative, paste it too so I update
+rather than start over:
+&lt;&lt;&lt;
+{optional prior record}
+&gt;&gt;&gt;</pre>
+      </div>
+    </div>
+  </details>
+
+  <p class="note" id="note">
+    In a real deployment every card above is one structured record, written by an agent that reads the project tracker and the team chat,
+    reconciles where they disagree, and posts the leadership rollup on its own each Monday.<br>
+    Anything the agent inferred rather than read is flagged <b>needs confirm</b> and never reaches a decision-maker as fact.
+    Links are inert here because the fictional company has no tracker.
+  </p>
+
+</div>
+<script>
+const DAY = 86400000;
+const RAG_ORDER = {red:0, amber:1, green:2};
+let TODAY = null;
+
+function daysAgo(d) {
+  if (!d || !TODAY) return 0;
+  return Math.round((TODAY - new Date(d + "T00:00:00")) / DAY);
+}
+function fmt(d) {
+  if (!d) return "TBD";
+  return new Date(d + "T00:00:00").toLocaleDateString("en-US", {month:"short", day:"numeric"});
+}
+function isStale(r) { return daysAgo(r.updated_at) > 7; }
+
+// Northwind Services is fictional. Every record below is invented, and the
+// board is frozen at 2026-09-29 so the freshness metrics stay meaningful.
+const DATA = [
+  {
+    name: "Self-Serve Order Corrections",
+    mission_team: "Operations", pm_owner: "Rosa Alvarez",
+    pdlc_stage: "Build", rag: "green",
+    what_moved: "Shipped the approval-rules engine behind a flag. Three internal test accounts ran corrections end to end with no manual ops intervention.",
+    blockers: [],
+    next_milestone: {label: "Internal beta with 10 design-partner accounts", date: "2026-10-16"},
+    links: ["spec", "jira", "slack"],
+    updated_at: "2026-09-28", confidence: "confirmed"
+  },
+  {
+    name: "Quarter-End Close Automation",
+    mission_team: "Finance", pm_owner: "Marcus Chen",
+    pdlc_stage: "Definition", rag: "amber",
+    what_moved: "Vendor data-feed spec drafted, two of five vendors have confirmed the format. Integration scope cannot lock until the other three come back.",
+    blockers: [{issue: "3 vendors haven't confirmed their feed format", owner: "Marcus Chen", since: "2026-09-16"}],
+    next_milestone: {label: "Lock integration scope with all 5 vendors", date: "2026-10-13"},
+    links: ["spec", "jira"],
+    updated_at: "2026-09-26", confidence: "confirmed"
+  },
+  {
+    name: "Renewal Risk Scoring",
+    mission_team: "Customer", pm_owner: "Joy Okafor",
+    pdlc_stage: "QA", rag: "red",
+    what_moved: "QA surfaced wrong scores for accounts with mid-term plan changes. Launch is at risk until the calculation is fixed and re-validated.",
+    blockers: [
+      {issue: "Mid-term plan changes return a score of zero", owner: "Joy Okafor", since: "2026-09-23"},
+      {issue: "Waiting on refreshed usage tables from the data team", owner: "Platform", since: "2026-09-25"}
+    ],
+    next_milestone: {label: "Re-validate scoring across all account types", date: "2026-10-09"},
+    links: ["spec", "jira", "slack"],
+    updated_at: "2026-09-29", confidence: "confirmed"
+  },
+  {
+    name: "Supplier Onboarding, 5 New Regions",
+    mission_team: "Operations", pm_owner: "Rosa Alvarez",
+    pdlc_stage: "GTM", rag: "green",
+    what_moved: "Feature complete and QA-passed for all five regions. Drafting the launch brief and the support enablement docs.",
+    blockers: [],
+    next_milestone: {label: "Public launch and support enablement live", date: "2026-10-07"},
+    links: ["spec", "jira"],
+    updated_at: "2026-09-27", confidence: "confirmed"
+  },
+  {
+    name: "Unified Notifications Platform",
+    mission_team: "Platform", pm_owner: "Sam Park",
+    pdlc_stage: "Discovery", rag: "amber",
+    what_moved: "Audited 14 existing notification paths and proposed a single service. Scope is still fuzzy and needs a definition cycle before anyone commits.",
+    blockers: [{issue: "No agreement on migrating legacy email paths in v1", owner: "Sam Park", since: "2026-09-14"}],
+    next_milestone: {label: "Reach a scope decision on legacy migration", date: "2026-10-17"},
+    links: ["jira"],
+    // Nobody has updated this one in 12 days, and the status below was inferred
+    // from a thin chat thread rather than stated by a human. Both are flagged.
+    updated_at: "2026-09-17", confidence: "needs_human_confirm"
+  },
+  {
+    name: "Automatic Invoice Dunning Rules",
+    mission_team: "Finance", pm_owner: "Marcus Chen",
+    pdlc_stage: "Launched", rag: "green",
+    what_moved: "Launched to 100% of eligible accounts. Zero support tickets in the first week after launch.",
+    blockers: [],
+    next_milestone: {label: "30-day post-launch health review", date: "2026-10-24"},
+    links: ["spec", "jira"],
+    updated_at: "2026-09-25", confidence: "confirmed"
+  },
+  {
+    name: "Identity Verification Redesign",
+    mission_team: "Customer", pm_owner: "Joy Okafor",
+    pdlc_stage: "Build", rag: "amber",
+    what_moved: "Rebuilt the document-upload flow and cut it from 9 steps to 5. The verification vendor's sandbox has been flaky all week.",
+    blockers: [{issue: "Vendor sandbox intermittently down, slowing integration", owner: "Sam Park", since: "2026-09-22"}],
+    next_milestone: {label: "Verification integration code-complete", date: "2026-10-15"},
+    links: ["spec", "jira", "slack"],
+    updated_at: "2026-09-28", confidence: "confirmed"
+  }
+];
+
+const filters = {rag:"all", team:"all", confidence:"all"};
+
+function boot() {
+  // Frozen, not new Date(): a demo that ages would show every record as stale.
+  TODAY = new Date("2026-09-29T00:00:00");
+  document.getElementById("asof").textContent =
+    TODAY.toLocaleDateString("en-US", {weekday:"long", month:"long", day:"numeric", year:"numeric"});
+  renderKpis();
+  initGrid();
+}
+
+function metrics() {
+  const n = DATA.length;
+  const acc = DATA.reduce((a, r) => {
+    if (!isStale(r)) a.fresh++;
+    if (r.confidence === "needs_human_confirm") a.needsConfirm++;
+    if (r.what_moved && r.next_milestone && r.next_milestone.date && r.rag) a.complete++;
+    a.rag[r.rag] = (a.rag[r.rag] || 0) + 1;
+    return a;
+  }, {fresh:0, needsConfirm:0, complete:0, rag:{green:0,amber:0,red:0}});
+  return {n, ...acc,
+          freshPct: Math.round(acc.fresh/n*100),
+          completePct: Math.round(acc.complete/n*100)};
+}
+
+function renderKpis() {
+  const m = metrics();
+  document.getElementById("kpis").innerHTML = `
+    <div class="kpi"><div class="n">${m.n}</div><div class="l">Active initiatives</div></div>
+    <div class="kpi"><div class="n">${m.freshPct}%</div>
+      <div class="l">Updated in last 7 days (${m.fresh}/${m.n})</div>
+      <div class="bar"><i style="width:${m.freshPct}%"></i></div></div>
+    <div class="kpi"><div class="n">${m.completePct}%</div>
+      <div class="l">Complete structured records (${m.complete}/${m.n})</div>
+      <div class="bar"><i style="width:${m.completePct}%"></i></div></div>
+    <div class="kpi">
+      <div class="n${m.rag.red ? " jump" : ""}" id="jump-red" ${m.rag.red ? 'tabindex="0" role="button"' : ""}>${m.rag.red}</div>
+      <div class="l">Need leadership attention</div>
+      <div class="rag-counts">
+        <span><i class="dot green"></i>${m.rag.green || 0}</span>
+        <span><i class="dot amber"></i>${m.rag.amber || 0}</span>
+        <span><i class="dot red"></i>${m.rag.red || 0}</span>
+      </div>
+    </div>
+    <div class="kpi">
+      <div class="n${m.needsConfirm ? " jump confirm" : ""}" id="jump-confirm" ${m.needsConfirm ? 'tabindex="0" role="button"' : ""}>${m.needsConfirm}</div>
+      <div class="l">AI-inferred, awaiting human confirm</div>
+    </div>`;
+}
+
+function initGrid() {
+  const rows = DATA.slice().sort((a,b) => RAG_ORDER[a.rag] - RAG_ORDER[b.rag]);
+
+  document.getElementById("grid").innerHTML = rows.map(r => {
+    const blockersHtml = (r.blockers || []).map(b =>
+      `<div class="blocker">🚧 ${b.issue}${b.owner ? ` <span class="owner">· ${b.owner}${b.since ? `, open since ${fmt(b.since)}` : ""}</span>` : ""}</div>`
+    ).join("");
+
+    const linkItems = (r.links || []).map(l => `<span>${l}</span>`);
+
+    const flags =
+      (isStale(r) ? `<span class="flag stale">⏱ stale · ${daysAgo(r.updated_at)}d</span>` : "") +
+      (r.confidence === "needs_human_confirm" ? `<span class="flag confirm">⚑ needs confirm</span>` : "");
+
+    return `<div class="card ${r.rag}" data-rag="${r.rag}" data-team="${r.mission_team}" data-confidence="${r.confidence}">
+      <div class="badges">
+        <span class="stage">${r.pdlc_stage}</span>
+        <span class="ragdot ${r.rag}"></span>
+      </div>
+      <h3>${r.name}</h3>
+      <div class="meta">${r.mission_team} · ${r.pm_owner}</div>
+      <p class="moved">${r.what_moved}</p>
+      ${blockersHtml}
+      <div class="ms">🎯 ${r.next_milestone.label || "—"}
+        <span class="date">${fmt(r.next_milestone.date)}</span>
+      </div>
+      <div class="foot">
+        Updated ${fmt(r.updated_at)} ${flags}
+        <span class="spacer"></span>
+        <span class="links">${linkItems.join("")}</span>
+      </div>
+    </div>`;
+  }).join("");
+
+  filterGrid();
+}
+
+function filterGrid() {
+  const cards = document.querySelectorAll('#grid .card');
+  let visible = 0;
+  cards.forEach(c => {
+    const show = (filters.rag === "all"        || c.dataset.rag        === filters.rag) &&
+                 (filters.team === "all"       || c.dataset.team       === filters.team) &&
+                 (filters.confidence === "all" || c.dataset.confidence === filters.confidence);
+    c.hidden = !show;
+    if (show) visible++;
+  });
+  document.getElementById("grid-empty").hidden = visible > 0;
+}
+
+function setRagFilter(v) {
+  filters.rag = v;
+  document.querySelectorAll('.chip[data-f="rag"]').forEach(c => c.classList.toggle("active", c.dataset.v === v));
+}
+function setTeamFilter(v) {
+  filters.team = v;
+  document.querySelectorAll('.chip[data-f="team"]').forEach(c => c.classList.toggle("active", c.dataset.v === v));
+}
+function setConfidenceFilter(v) {
+  filters.confidence = v;
+}
+
+function jump(kind) {
+  if (kind === "red" && DATA.some(r => r.rag === "red")) {
+    setRagFilter("red"); filterGrid();
+    const first = document.querySelector('#grid .card[data-rag="red"]:not([hidden])');
+    if (first) { first.scrollIntoView({behavior:"smooth",block:"center"}); first.style.setProperty("--flash","var(--red)"); first.classList.add("flash"); setTimeout(()=>first.classList.remove("flash"),1700); }
+  } else if (kind === "confirm" && DATA.some(r => r.confidence === "needs_human_confirm")) {
+    setRagFilter("all"); setTeamFilter("all"); setConfidenceFilter("needs_human_confirm"); filterGrid();
+    const first = document.querySelector('#grid .card[data-confidence="needs_human_confirm"]:not([hidden])');
+    if (first) { first.scrollIntoView({behavior:"smooth",block:"center"}); first.style.setProperty("--flash","#6a4bbd"); first.classList.add("flash"); setTimeout(()=>first.classList.remove("flash"),1700); }
+  }
+}
+
+document.getElementById("kpis").addEventListener("click", e => {
+  if (e.target.closest("#jump-red")) jump("red");
+  else if (e.target.closest("#jump-confirm")) jump("confirm");
+});
+document.getElementById("kpis").addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  if (e.target.closest("#jump-red")) { e.preventDefault(); jump("red"); }
+  else if (e.target.closest("#jump-confirm")) { e.preventDefault(); jump("confirm"); }
+});
+
+document.getElementById("controls").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  filters[b.dataset.f] = b.dataset.v;
+  setConfidenceFilter("all");
+  document.querySelectorAll(`.chip[data-f="${b.dataset.f}"]`).forEach(c => c.classList.remove("active"));
+  b.classList.add("active");
+  filterGrid();
+});
+
+boot();
+</script>
+
+<style>
+/* Astor Point palette and type, applied to this copy only. */
+:root{--bg:#F4F5F7;--ink:#232E40;--muted:#5A6472;--line:#DCDFE5;color-scheme:light}
+h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.01em}
+</style>
+
+<a href="index.html" style="position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;background:#232E40;color:#F4F5F7;border:1px solid #C9CFDA;font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:11px 16px;border-radius:7px;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.3)">&larr; Portfolio</a>
+<script>(function(){function top(){window.scrollTo(0,0)}try{history.scrollRestoration="manual"}catch(e){}top();window.addEventListener("load",function(){top();setTimeout(top,80);setTimeout(top,300)})})()</script>

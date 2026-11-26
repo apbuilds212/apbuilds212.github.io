@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{if(localStorage.getItem('ap-theme')==='dark')document.documentElement.setAttribute('data-ap-theme','dark')}catch(e){}})()</script>
+<title>Proof Scorecard</title>
+<style>
+:root {
+  --bg: #f2f5f4;
+  --surface: #ffffff;
+  --surface-2: #eaefed;
+  --ink: #13202a;
+  --ink-2: #4b5863;
+  --ink-3: #6e7b85;
+  --line: #d6ddda;
+  --line-strong: #b9c4c0;
+  --accent: #1b5c66;
+  --accent-ink: #ffffff;
+  --good: #0ca30c;
+  --good-ink: #146b1c;
+  --good-soft: #e3f3e2;
+  --warn: #fab219;
+  --warn-ink: #7f5300;
+  --warn-soft: #fcf1d6;
+  --crit: #d03b3b;
+  --crit-ink: #a92424;
+  --crit-soft: #fae3e1;
+  --track: #e3e8e6;
+  --shadow: 0 1px 2px rgba(19, 32, 42, 0.06), 0 4px 16px rgba(19, 32, 42, 0.05);
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+:root[data-ap-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1316;
+  --surface: #141c20;
+  --surface-2: #1a252a;
+  --ink: #e3eae8;
+  --ink-2: #a8b4ba;
+  --ink-3: #85939a;
+  --line: #26323a;
+  --line-strong: #37454d;
+  --accent: #66b3bd;
+  --accent-ink: #0d1316;
+  --good-ink: #5fcf5f;
+  --good-soft: #15291a;
+  --warn-ink: #f2b53a;
+  --warn-soft: #2d2412;
+  --crit-ink: #f27a7a;
+  --crit-soft: #331a1b;
+  --track: #25323a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-inline: clamp(16px, 3vw, 36px);
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 1120px; margin-inline: auto; display: grid; gap: 22px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+
+.top h1 { font-size: clamp(32px, 4.4vw, 46px); font-weight: 700; line-height: 1.02; margin-top: 6px; }
+.top .lede { color: var(--ink-2); max-width: 66ch; margin-top: 10px; font-size: 16px; }
+
+.summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+.tile-top { display: flex; align-items: center; gap: 8px; }
+.tile-num { font-family: var(--mono); font-size: 34px; line-height: 1; font-weight: 500; }
+.tile-label { font-family: var(--display); font-weight: 600; font-size: 16px; }
+.tile.next { background: var(--surface-2); border-color: transparent; }
+.tile.next .big { font-family: var(--display); font-weight: 600; font-size: 19px; line-height: 1.2; }
+.small { font-size: 13px; color: var(--ink-2); }
+
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.head, .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.5fr) minmax(0, 0.95fr) minmax(0, 1.7fr) minmax(0, 0.8fr);
+  gap: 18px; padding: 14px 18px; align-items: start;
+}
+.head {
+  font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3);
+  border-bottom: 1px solid var(--line); background: var(--surface-2); border-radius: 10px 10px 0 0; padding-block: 10px;
+}
+.row { border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.firm { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1.2; }
+.sub { font-size: 12.5px; color: var(--ink-3); }
+.metric { font-weight: 600; font-size: 14.5px; line-height: 1.35; }
+.why { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.nums { display: grid; gap: 2px; font-size: 13px; }
+.nums .now { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--ink); line-height: 1.2; }
+.nums .range { font-family: var(--mono); color: var(--ink-3); font-size: 12.5px; }
+.bar-wrap { display: grid; gap: 8px; padding-top: 6px; }
+.bar { position: relative; height: 12px; border-radius: 6px; background: var(--track); }
+.fill { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+.fill.good { background: var(--good); }
+.fill.warn { background: var(--warn); }
+.fill.crit { background: var(--crit); }
+.tick { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.bar-label { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 11px 4px 7px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.pill.good { background: var(--good-soft); color: var(--good-ink); }
+.pill.warn { background: var(--warn-soft); color: var(--warn-ink); }
+.pill.crit { background: var(--crit-soft); color: var(--crit-ink); }
+.when { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.ico { width: 18px; height: 18px; flex: none; }
+.lbl { display: none; }
+
+.note { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 18px 22px; display: grid; gap: 12px; }
+.note-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; }
+.note-head h2 { font-size: 21px; font-weight: 600; }
+.note-body { display: grid; gap: 10px; max-width: 70ch; font-size: 15px; }
+.note-body ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.note-body .thinking { color: var(--ink-3); font-style: italic; }
+.note-foot { font-size: 12.5px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 10px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--accent-ink); padding: 7px 14px; font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: 0.5; cursor: wait; }
+
+.hood { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.hood summary { cursor: pointer; padding: 14px 22px; font-family: var(--display); font-weight: 600; font-size: 19px; list-style: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
+.hood summary::-webkit-details-marker { display: none; }
+.hood summary .hint { font-family: var(--body); font-weight: 400; font-size: 13px; color: var(--ink-3); }
+.hood summary .hint::after { content: " · Show"; color: var(--accent); }
+.hood[open] summary .hint::after { content: " · Hide"; }
+.hood-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 26px; padding: 4px 22px 20px; border-top: 1px solid var(--line); }
+.hood-body > div { min-width: 0; }
+.hood-body h3 { font-family: var(--display); font-size: 15px; font-weight: 600; margin: 14px 0 4px; }
+.hood-body p, .hood-body li { font-size: 13.5px; color: var(--ink-2); }
+.hood-body p { max-width: 60ch; }
+.hood-body ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.hood-body pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-2); border-radius: 8px; padding: 12px 14px; max-height: 420px; overflow: auto; color: var(--ink); }
+.foot { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; font-size: 13px; color: var(--ink-3); }
+.foot p { max-width: 70ch; }
+
+@media (max-width: 900px) {
+  .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hood-body { grid-template-columns: minmax(0, 1fr); }
+  .summary .next { grid-column: 1 / -1; }
+  .head { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; padding: 16px; }
+  .row > .c-firm { grid-column: 1; }
+  .row > .c-status { grid-column: 2; grid-row: 1; text-align: right; }
+  .row > .c-metric, .row > .c-nums, .row > .c-bar { grid-column: 1 / -1; }
+  .lbl { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
+  .nums { grid-auto-flow: column; justify-content: start; gap: 16px; align-items: baseline; }
+}
+@media (max-width: 520px) {
+  .summary { grid-template-columns: minmax(0, 1fr); }
+  .tile { grid-template-columns: auto 1fr; align-items: center; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Proof deployments · data as of Sep 28, 2026 · synthetic data</div>
+    <h1>Proof Scorecard</h1>
+    <p class="lede">Every proof deployment measured against the success metric its sponsor signed before launch. The bar shows progress to target. The black line shows where it should be by today.</p>
+  </header>
+
+  <section class="summary" id="summary" aria-label="Summary"></section>
+
+  <section class="board" aria-label="Proof deployments">
+    <div class="head" aria-hidden="true"><span>Deployment</span><span>Metric the sponsor signed</span><span>Now</span><span>Progress to target</span><span>Status</span></div>
+    <div id="rows"></div>
+  </section>
+
+  <section class="note" aria-labelledby="note-title">
+    <div class="note-head">
+      <h2 id="note-title">This week's note to the CEO</h2>
+      <button class="btn" id="draft" hidden>Draft this week's note</button>
+    </div>
+    <div class="note-body" id="note-body"></div>
+    <div class="note-foot" id="note-foot">Drafted by Claude from the table above. The operations lead checks it before it goes out.</div>
+  </section>
+
+  <details class="hood" id="hood">
+    <summary>Under the hood <span class="hint">The sources, the prompt, where Claude stops, and what was tested</span></summary>
+    <div class="hood-body">
+      <div>
+        <h3>Sources</h3>
+        <p>Client activation from the product, revenue from each firm's billing, the signed metric from the deal file. One pull each Monday. On this prototype the six rows are written into the page.</p>
+        <h3>Where Claude stops</h3>
+        <ul>
+          <li>Status is arithmetic: progress to target minus the share of the 90 days used. Nobody types it in.</li>
+          <li>The metric is locked. It is the one the sponsor signed, and the page cannot change it.</li>
+          <li>Claude drafts the note. The operations lead reads it and sends it.</li>
+          <li>Two filters run on every draft before it renders: em dashes become commas and exclamation marks become periods.</li>
+        </ul>
+        <h3>Edge cases and failure modes</h3>
+        <ul>
+          <li>A lower-is-better metric, days to collect at Firm 03, scores by the same formula, so 52 down to 45 reads as progress.</li>
+          <li>A deployment past its target caps at 100 percent and stays on track.</li>
+          <li>If the draft fails, the note drafted earlier stays and the footer says so.</li>
+          <li>If Claude is rate limited, the footer says to try again in a minute.</li>
+          <li>If drafting is not granted on this page, the button hides and the note stays.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>The prompt, exactly as sent</h3>
+        <pre id="hood-prompt"></pre>
+      </div>
+    </div>
+  </details>
+  <footer class="foot">
+    <p><b style="color:var(--ink)">How status is set.</b> Pace is progress to target minus the share of the 90 days already used. On track at 5 points behind or better. At risk down to 20 points behind. Off track beyond that.</p>
+    <p>Prototype by Ademar Perez, built with Claude. Every firm, sponsor and number is synthetic.</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const AS_OF = "2026-09-28";
+  const DAYS = 90;
+
+  // Synthetic proof deployments. kind: count | money | pct | days (days: lower is better)
+  const DEPLOYMENTS = [
+    { project: "Project Alder", firm: "Firm 01", clients: 48, day: 62, kind: "count",
+      metric: "Clients on a paid advisory plan", baseline: 0, target: 40, now: 31,
+      why: "Sign-ups picked up after the second advisor training session." },
+    { project: "Project Alder", firm: "Firm 02", clients: 35, day: 70, kind: "money",
+      metric: "New monthly advisory revenue", baseline: 0, target: 30000, now: 12400,
+      why: "Clients are signing up, mostly on the entry tier. Revenue per client is about half of plan." },
+    { project: "Project Birch", firm: "Firm 03", clients: 52, day: 48, kind: "days",
+      metric: "Average days to collect across live clients", baseline: 52, target: 40, now: 45,
+      why: "Most clients act on receivables alerts within a week." },
+    { project: "Project Birch", firm: "Firm 04", clients: 41, day: 35, kind: "pct",
+      metric: "Live clients using the product every week", baseline: 0, target: 60, now: 44,
+      why: "Ahead of pace. The firm reviews cash with every client at their monthly meeting." },
+    { project: "Project Cedar", firm: "Firm 05", clients: 29, day: 55, kind: "money",
+      metric: "New monthly advisory revenue", baseline: 0, target: 20000, now: 9000,
+      why: "Same pattern as Firm 02 on a smaller book. The entry tier is outselling the core tier." },
+    { project: "Project Cedar", firm: "Firm 06", clients: 22, day: 12, kind: "count",
+      metric: "Clients on a paid advisory plan", baseline: 0, target: 25, now: 3,
+      why: "Two weeks in. All 22 clients finished onboarding on schedule." },
+  ];
+
+  const NOTE = `Four of six proof deployments are on pace. The two that are behind share one cause.
+
+Firm 02 in Project Alder is off track. New advisory revenue is $12,400 against a $30,000 target, with 20 days left before the day-90 decision on Oct 18. Firm 05 in Project Cedar is at risk at $9,000 of $20,000. At both firms, clients are choosing the entry tier, so revenue per client is about half of plan.
+
+Firm 04 is well ahead. Its habit of reviewing cash with every client at the monthly meeting is worth copying at the other five firms.
+
+Decisions this week:
+- Agree with Alder's sponsor before Oct 18 whether Firm 02 is judged on the signed revenue metric alone or also on paid sign-ups.
+- Test the core-tier offer with 10 clients at Firm 05 this week.
+- Write up Firm 04's client-meeting routine and share it with the other five firms.`;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = (kind, v) => kind === "money" ? "$" + Math.round(v).toLocaleString("en-US") : kind === "pct" ? v + "%" : kind === "days" ? v + " days" : String(v);
+  const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d; };
+  const shortDate = (d) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+  function evaluate(d) {
+    const progress = Math.max(0, Math.min(1, (d.now - d.baseline) / (d.target - d.baseline)));
+    const elapsed = d.day / DAYS;
+    const pace = (progress - elapsed) * 100;
+    const status = pace >= -5 ? "good" : pace >= -20 ? "warn" : "crit";
+    return { progress, elapsed, pace, status, decision: addDays(AS_OF, DAYS - d.day), daysLeft: DAYS - d.day };
+  }
+  const LABEL = { good: "On track", warn: "At risk", crit: "Off track" };
+
+  function icon(s) {
+    if (s === "good") return `<svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--good)"/><path d="M5.2 9.3l2.4 2.4 5-5.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    if (s === "warn") return `<svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--warn)"/><path d="M9 4.8v5M9 12.6v.4" fill="none" stroke="#13202a" stroke-width="2" stroke-linecap="round"/></svg>`;
+    return `<svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--crit)"/><path d="M6 6l6 6M12 6l-6 6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`;
+  }
+
+  function render() {
+    const evals = DEPLOYMENTS.map((d) => [d, evaluate(d)]);
+    const count = (s) => evals.filter(([, e]) => e.status === s).length;
+    const behind = evals.filter(([, e]) => e.status !== "good").sort((a, b) => a[1].daysLeft - b[1].daysLeft);
+    const next = behind[0];
+    $("summary").innerHTML = ["good", "warn", "crit"].map((s) =>
+      `<div class="tile"><div class="tile-top">${icon(s)}<span class="tile-num">${count(s)}</span></div><span class="tile-label">${LABEL[s]}</span></div>`).join("") +
+      (next ? `<div class="tile next"><span class="eyebrow">Nearest decision behind pace</span><span class="big">${esc(next[0].firm)}, ${esc(next[0].project)}</span><span class="small">Day 90 on ${shortDate(next[1].decision)}, ${next[1].daysLeft} days from now</span></div>` : "");
+
+    $("rows").innerHTML = evals.map(([d, e]) => `
+      <article class="row">
+        <div class="c-firm"><div class="firm">${esc(d.firm)}</div><div class="sub">${esc(d.project)} · ${d.clients} clients live</div></div>
+        <div class="c-metric"><span class="lbl">Metric the sponsor signed</span><div class="metric">${esc(d.metric)}</div><div class="why">${esc(d.why)}</div></div>
+        <div class="c-nums nums"><div><span class="lbl">Now</span><span class="now">${fmt(d.kind, d.now)}</span></div>
+          <span class="range">from ${fmt(d.kind, d.baseline)} to ${fmt(d.kind, d.target)}</span></div>
+        <div class="c-bar bar-wrap"><div class="bar" role="img" aria-label="${Math.round(e.progress * 100)} percent of target reached, ${Math.round(e.elapsed * 100)} percent of the 90 days used">
+            <div class="fill ${e.status}" style="width:${(e.progress * 100).toFixed(1)}%"></div>
+            <div class="tick" style="left:${(e.elapsed * 100).toFixed(1)}%"></div></div>
+          <span class="bar-label">${Math.round(e.progress * 100)}% of target · day ${d.day} of ${DAYS}</span></div>
+        <div class="c-status"><span class="pill ${e.status}">${icon(e.status)}${LABEL[e.status]}</span><div class="when">Day 90: ${shortDate(e.decision)}</div></div>
+      </article>`).join("");
+  }
+
+  function noteHtml(text) {
+    return text.trim().split(/\n\s*\n/).map((block) => {
+      const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+      const items = lines.filter((l) => /^[-*] /.test(l));
+      const rest = lines.filter((l) => !/^[-*] /.test(l));
+      return (rest.length ? `<p>${items.length ? "<b>" : ""}${esc(rest.join(" "))}${items.length ? "</b>" : ""}</p>` : "") +
+        (items.length ? `<ul>${items.map((l) => `<li>${esc(l.slice(2))}</li>`).join("")}</ul>` : "");
+    }).join("");
+  }
+
+  function showNote(text) { $("note-body").innerHTML = noteHtml(text); }
+
+  function promptRows() {
+    return DEPLOYMENTS.map((d) => {
+      const e = evaluate(d);
+      return { firm: d.firm, project: d.project, clients_live: d.clients, metric: d.metric,
+        baseline: fmt(d.kind, d.baseline), target: fmt(d.kind, d.target), now: fmt(d.kind, d.now),
+        percent_of_target: Math.round(e.progress * 100), day: d.day + " of 90", day_90_date: shortDate(e.decision),
+        status: LABEL[e.status], context: d.why };
+    });
+  }
+  function buildPrompt(rows) {
+    return `Write this week's note to the CEO about proof deployments. Each deployment has a success metric its sponsor signed before launch, and a day-90 decision date. Use only the data below. It is synthetic prototype data.
+
+Rules:
+- 100 to 150 words, plain text, short paragraphs separated by one blank line.
+- First line: how many deployments are on pace and how many are behind.
+- Then one short paragraph on each deployment that is at risk or off track, with the numbers and the likely cause.
+- One sentence on anything well ahead that other firms could copy.
+- End with the line "Decisions this week:" and 2 or 3 lines that each start with "- ".
+- Use each status exactly as given. No em dashes, no exclamation marks, no hype. Never write "not X, but Y" or "it's not X, it's Y".
+
+Data:
+${JSON.stringify(rows, null, 1)}`;
+  }
+  async function draft(sample) {
+    const btn = $("draft");
+    btn.disabled = true; btn.textContent = "Drafting";
+    $("note-body").innerHTML = `<p class="thinking">Claude is reading the table.</p>`;
+    const prompt = buildPrompt(promptRows());
+    try {
+      const { text } = await sample(prompt, { modelTier: "quick", cache: false, onText: ({ text }) => showNote(text) });
+      showNote(text.replace(/—/g, ", ").replace(/!/g, "."));
+      $("note-foot").textContent = "Drafted by Claude just now from the table above. The operations lead checks it before it goes out.";
+    } catch (e) {
+      showNote(NOTE);
+      if (e && (e.code === "not_granted" || e.code === "sampling_disabled")) btn.hidden = true;
+      $("note-foot").textContent = e && e.code === "rate_limited"
+        ? "Claude is busy right now. Showing the note drafted earlier. Try again in a minute."
+        : "Claude could not draft a new note, so this is the one drafted earlier from the same table.";
+    } finally {
+      btn.disabled = false; btn.textContent = "Draft this week's note";
+    }
+  }
+
+  render();
+  showNote(NOTE);
+  $("hood-prompt").textContent = buildPrompt(promptRows());
+
+  const cl = window.claude;
+  if (cl && typeof cl.use === "function") {
+    cl.use("sample").then((sample) => {
+      if (!sample) return;
+      const btn = $("draft");
+      btn.hidden = false;
+      btn.addEventListener("click", () => draft(sample));
+    }).catch(() => {});
+  }
+})();
+</script>
+
+<style>
+/* Astor Point palette and type, applied to this copy only. */
+:root{--bg:#F4F5F7;--surface:#FFFFFF;--surface-2:#E8EAEE;--ink:#232E40;--ink-2:#5A6472;--ink-3:#6B7584;--line:#DCDFE5;--line-strong:#C3C9D3;--accent:#232E40;--accent-ink:#F4F5F7;--accent-soft:#E8EAEE;--track:#E1E4EA;--display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;--body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+:root[data-ap-theme="dark"]{--bg:#161D2B;--surface:#232E40;--surface-2:#2B384D;--ink:#F4F5F7;--ink-2:#C3C9D3;--ink-3:#8E97A5;--line:#34415A;--line-strong:#46546E;--accent:#C9CFDA;--accent-ink:#232E40;--accent-soft:rgba(201,207,218,.12);--track:#34415A;}
+h1,h2{letter-spacing:-.01em}
+</style>
+
+<a href="index.html" style="position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;background:#232E40;color:#F4F5F7;border:1px solid #C9CFDA;font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:11px 16px;border-radius:7px;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.3)">&larr; Portfolio</a>
+<script>(function(){function top(){window.scrollTo(0,0)}try{history.scrollRestoration="manual"}catch(e){}top();window.addEventListener("load",function(){top();setTimeout(top,80);setTimeout(top,300)})})()</script>
